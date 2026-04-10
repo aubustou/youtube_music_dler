@@ -2,12 +2,8 @@ import re
 from pathlib import Path
 from typing import Optional, Pattern
 
-from mutagen.easyid3 import EasyID3
-from mutagen.id3 import APIC, ID3, TALB, TIT2, TPE1, TPE2, TPUB, TRCK, TSO2, TYER
+from mutagen.id3 import APIC, ID3, TALB, TDRC, TIT2, TPE1, TPE2, TPUB, TRCK, TSO2, TYER
 from mutagen.mp3 import MP3
-
-USE_EASYID3 = False
-USE_REGEXES = False
 
 HYPHENS = {"–", "—", "–"}
 TO_CLEAN = {"\u200e", "\u2060"}
@@ -145,37 +141,31 @@ def to_tags(
 
     track_number = "1" if track_number == "Full" else track_number
 
-    if USE_EASYID3:
-        mp3file = MP3(file_, ID3=EasyID3)
-        mp3file["album"] = album
-        mp3file["albumartist"] = album_artist
-        mp3file["artist"] = artist
-        mp3file["date"] = release_date
-        mp3file["title"] = title
-        mp3file["tracknumber"] = track_number
-    else:
-        mp3file = MP3(file_)
-        try:
-            mp3file.delete()
-        except Exception:
-            pass
-        mp3file["TALB"] = TALB(encoding=3, text=album)
-        mp3file["TIT2"] = TIT2(encoding=3, text=title)
-        mp3file["TPE1"] = TPE1(encoding=3, text=artist)
-        mp3file["TPE2"] = TPE2(encoding=3, text=album_artist)
-        mp3file["TPUB"] = TPUB(encoding=3, text=publisher)
-        mp3file["TRCK"] = TRCK(encoding=3, text=track_number)
-        mp3file["TYER"] = TYER(encoding=3, text=release_date)
-        mp3file["TSO2"] = TSO2(encoding=3, text=album_artist_sort)
+    mp3file = MP3(file_)
+    try:
+        mp3file.delete()
+    except Exception:
+        pass
+    mp3file["TALB"] = TALB(encoding=3, text=album)
+    mp3file["TIT2"] = TIT2(encoding=3, text=title)
+    mp3file["TPE1"] = TPE1(encoding=3, text=artist)
+    mp3file["TPE2"] = TPE2(encoding=3, text=album_artist)
+    mp3file["TPUB"] = TPUB(encoding=3, text=publisher)
+    mp3file["TRCK"] = TRCK(encoding=3, text=track_number)
+    mp3file["TSO2"] = TSO2(encoding=3, text=album_artist_sort)
 
-        if cover_path:
-            mp3file["APIC"] = APIC(
-                encoding=3,
-                mime="image/jpeg",
-                type=3,
-                desc="Cover",
-                data=cover_path.read_bytes(),
-            )
+    if release_date and release_date != "NA":
+        mp3file["TYER"] = TYER(encoding=3, text=release_date[:4])  # ID3v2.3: year only
+        mp3file["TDRC"] = TDRC(encoding=3, text=release_date)  # ID3v2.4: full date
+
+    if cover_path:
+        mp3file["APIC"] = APIC(
+            encoding=3,
+            mime="image/jpeg",
+            type=3,
+            desc="Cover",
+            data=cover_path.read_bytes(),
+        )
 
     mp3file.save()
 

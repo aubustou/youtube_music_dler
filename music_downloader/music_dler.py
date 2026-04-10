@@ -211,10 +211,11 @@ def main():
     CONFIG_PATH.mkdir(exist_ok=True)
     LAST_DLED_CHANNELS.touch(exist_ok=True)
 
-    logging.basicConfig()
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 
     try:
-        last_dled_channels = cast(list[Channel], json.load(LAST_DLED_CHANNELS.open()))
+        with LAST_DLED_CHANNELS.open() as f:
+            last_dled_channels = cast(list[Channel], json.load(f))
     except JSONDecodeError as e:
         print("Error while loading last_dled_channels: " + str(e))
         last_dled_channels = []
@@ -230,7 +231,8 @@ def main():
         )
         channel["last_date"] = datetime.now().isoformat()
 
-        json.dump(last_dled_channels, LAST_DLED_CHANNELS.open("w"), indent=4)
+        with LAST_DLED_CHANNELS.open("w") as f:
+            json.dump(last_dled_channels, f, indent=4)
 
 
 if __name__ == "__main__":
