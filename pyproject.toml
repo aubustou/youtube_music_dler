@@ -26,6 +26,7 @@ dev = [
     "black",
     "bandit",
     "pytest",
+    "pytest-mock",
 ]
 
 [project.scripts]
@@ -61,3 +62,6 @@ exclude = '''
 
 [tool.isort]
 profile = 'black'
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
